@@ -17,6 +17,7 @@
     <link rel="icon" href="./Data/site.ico" type="image/x-icon">
     <link rel="stylesheet" href="assets/css/theme.css">
     <link rel="stylesheet" href="assets/css/pitie-app.css">
+    <script src="assets/js/pitie-adresses.js" defer></script>
     <script src="assets/js/pitie-app.js" defer></script>
     <script src="assets/js/pitie-gedcom-match.js" defer></script>
 </head>
@@ -312,7 +313,8 @@
                         <p class="viz-note">Quartiers d'aujourd'hui (80 quartiers administratifs) : les limites des 48 quartiers de 1811-1849 ne sont pas disponibles. Les quartiers voisins de l'hôpital dominent naturellement.</p>
                     </div>
                     <div data-paris-pane="rues" hidden>
-                        <p class="viz-note">Sources : Lazare (1844) &amp; Perrot (1834). L'aire des cercles est proportionnelle au nombre de décès.</p>
+                        <p class="viz-note">Sources : cadastre Vasserot 1810-1836 (ALPAGE, ODbL) pour les numéros validés, Lazare (1844) &amp; Perrot (1834) pour les rues. L'aire des cercles est proportionnelle au nombre de décès.</p>
+                        <p id="rues-map-note" class="viz-note"></p>
                     </div>
                     <div class="paris-maps">
                         <div id="quartier-map" class="paris-map"></div>
@@ -320,7 +322,8 @@
                     </div>
                     <ul id="quartier-legend" class="viz-legend" aria-label="Légende de la carte"></ul>
                     <ul id="rues-legend" class="viz-legend" aria-label="Légende de la carte" hidden>
-                        <li><span class="viz-dot" style="background: var(--pitie-chart-s1);"></span>position précise de la rue</li>
+                        <li><span class="viz-dot" style="background: var(--pitie-chart-seq-7);"></span>au numéro (cadastre Vasserot)</li>
+                        <li><span class="viz-dot" style="background: var(--pitie-chart-s1);"></span>milieu de la rue</li>
                         <li><span class="viz-dot" style="background: var(--pitie-chart-s2);"></span>centre du quartier (approximatif)</li>
                     </ul>
                 </div>

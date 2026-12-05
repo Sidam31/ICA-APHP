@@ -22,6 +22,8 @@
         empireMapUrl: 'Data/empire_1811_departements.json',
         quartierGeoUrl: 'Data/quartier_paris.geojson',
         streetsJsonUrl: 'https://sidam31.github.io/Outils-genealogiques/assets/data/rues-paris-lazare-1844.json',
+        // Positions au numéro près, validées sur validation-adresses.html (cadastre Vasserot)
+        geocodedAddressesUrl: 'Data/adresses_geocodees.json',
         targetEntries: 45000,
         dataYearRange: [1809, 1860],
         maxResultsShown: 200,
@@ -51,6 +53,8 @@
     let quartierInfo = new Map(); // Map<quart number, { nom, arr }> — the 48 quartiers of 1811-1849
     let domicileMatchByRow = null; // WeakMap<row, matchResult> — built once, reused across filter changes
     let parisMapInstance = null; // MapLibre GL instance, created once and reused across filter changes
+    let geocodedAddresses = null; // Data/adresses_geocodees.json (validated street-number positions)
+    let parsedAddressByRow = null; // WeakMap<row, PitieAdresses.parseDomicile() result>
 
     // ---- DA / theme -------------------------------------------------------
     // Reads the design tokens declared in assets/css/theme.css so chart
@@ -332,6 +336,20 @@
             .catch((error) => {
                 console.error('Erreur lors du chargement des rues de Paris:', error);
             });
+    }
+
+    // Validated street-number positions. Optional: without it the street map
+    // just falls back to one point per street, as before.
+    function loadGeocodedAddresses() {
+        if (!window.PitieAdresses) return;
+        fetch(CONFIG.geocodedAddressesUrl, { cache: 'no-cache' })
+            .then((response) => (response.ok ? response.json() : null))
+            .then((json) => {
+                if (!json || !json.rues) return;
+                geocodedAddresses = json;
+                if (domicileMatchByRow && filteredData.length) generateDomicileStats(filteredData);
+            })
+            .catch((error) => console.warn('Adresses géocodées indisponibles:', error));
     }
 
     // Built once when the dataset loads, reused for every search — avoids
@@ -969,12 +987,33 @@
         let matchedCount = 0;
         let outsideParisCount = 0;
         let unmatchedCount = 0;
+        let exactCount = 0;
         const unmatchedSamples = new Set();
+
+        if (geocodedAddresses && !parsedAddressByRow) {
+            parsedAddressByRow = new WeakMap();
+            dbData.forEach((row) => parsedAddressByRow.set(row, window.PitieAdresses.parseDomicile(row['Domicile'])));
+        }
 
         data.forEach((row) => {
             const domicile = row['Domicile'];
             if (!domicile) return;
             const match = domicileMatchByRow.get(row);
+
+            // Validated position at the street number (for this death's date) wins over
+            // the street's single point, and also places streets Lazare/Perrot doesn't know.
+            const hit = parsedAddressByRow && window.PitieAdresses.lookup(
+                geocodedAddresses, parsedAddressByRow.get(row), window.PitieAdresses.yearOf(row['Date de décès']));
+            if (hit) {
+                exactCount++;
+                const id = `${hit.lon},${hit.lat}`;
+                if (!streetPoints.has(id)) {
+                    const parsed = parsedAddressByRow.get(row);
+                    streetPoints.set(id, { lat: hit.lat, lon: hit.lon, count: 0, name: `${parsed.num}, ${hit.label}`, geoSource: 'adresse' });
+                }
+                streetPoints.get(id).count++;
+            }
+
             if (!match) return;
 
             if (match.outsideParis) {
@@ -990,6 +1029,7 @@
             const street = match.street;
             matchedCount++;
             quartierCounts[street.quart] = (quartierCounts[street.quart] || 0) + 1;
+            if (hit) return; // already placed at its street number
 
             // geoSource:'quartier' is a quartier-centroid fallback (one of only
             // 48 possible points, not the street's real location) — kept but
@@ -1024,8 +1064,11 @@
                 `${fmtInt(unmatchedCount)} rues non reconnues (absentes des sources Lazare/Perrot ou mal orthographiées). ` +
                 'Seuls les quartiers de la liste sont comptés : un biais possible vers les rues les mieux documentées.';
         }
+        setNote('rues-map-note', exactCount
+            ? `${fmtInt(exactCount)} domiciles placés au numéro près (cadastre Vasserot, 1810-1836), les autres au milieu de leur rue.`
+            : '');
 
-        if (matchedCount > 0) {
+        if (matchedCount > 0 || exactCount > 0) {
             drawQuartierChart(quartierCounts);
             drawQuartierMap(Array.from(streetPoints.values()));
             drawParisStreetMap(Array.from(streetPoints.values()));
@@ -1257,7 +1300,7 @@
                 source: 'domiciles',
                 paint: {
                     'circle-radius': circleRadiusExpr(maxCount),
-                    'circle-color': ['match', ['get', 'geoSource'], 'quartier', PALETTE.s2, PALETTE.s1],
+                    'circle-color': ['match', ['get', 'geoSource'], 'quartier', PALETTE.s2, 'adresse', PALETTE.sequential[6], PALETTE.s1],
                     'circle-opacity': ['match', ['get', 'geoSource'], 'quartier', 0.55, 0.8],
                     'circle-stroke-color': '#fff',
                     'circle-stroke-width': 1
@@ -1270,7 +1313,9 @@
                 const p = e.features[0].properties;
                 const precisionNote = p.geoSource === 'quartier'
                     ? '<br><em>position approximative (centre du quartier)</em>'
-                    : '';
+                    : p.geoSource === 'adresse'
+                        ? '<br><em>au numéro (cadastre Vasserot)</em>'
+                        : '<br><em>milieu de la rue</em>';
                 popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, maxWidth: '260px' })
                     .setLngLat(e.features[0].geometry.coordinates)
                     .setHTML(`<strong>${escapeHtml(p.name)}</strong><br>Domiciles: ${p.count}${precisionNote}`)
@@ -2037,6 +2082,7 @@
         bindEvents();
         loadCSVData();
         loadParisStreetsData();
+        loadGeocodedAddresses();
         initializeNavigation();
     }
 
