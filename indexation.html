@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outil d'indexation — Registres de la Pitié</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="./Data/site.ico" type="image/x-icon">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body {
+            display: flex;
+            flex-direction: column;
+            font-family: var(--pitie-font-family);
+            background: var(--pitie-gray-50);
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.6rem 1.25rem;
+            background: var(--pitie-blue);
+            color: #fff;
+        }
+        header h1 { font-size: 1.1rem; font-weight: 600; margin: 0; }
+        header a { color: #fff; font-size: 0.9rem; }
+        header nav { display: flex; gap: 1.25rem; }
+        iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Outil d'indexation</h1>
+        <nav>
+            <a href="index.html">← Retour au site</a>
+            <a id="ouvrir" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet ↗</a>
+        </nav>
+    </header>
+    <iframe id="outil" title="Outil d'indexation des registres de la Pitié" allow="clipboard-write"></iframe>
+    <script>
+        // URL de déploiement de l'application web Apps Script (doGet de Code_index.gs).
+        const URL_OUTIL = 'https://script.google.com/a/macros/mocaplab.com/s/AKfycbybwOeKbSw6UEta00OucrwoXKE8eFEO4i71cw3ALzp7zAD_ptgdICESW2UVBsyG7NYt/exec';
+        document.getElementById('outil').src = URL_OUTIL;
+        document.getElementById('ouvrir').href = URL_OUTIL;
+    </script>
+</body>
+</html>
